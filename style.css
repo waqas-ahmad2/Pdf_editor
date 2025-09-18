@@ -1,0 +1,46 @@
+body{
+  padding: 0;
+  margin: 0;
+  font-family: calibri;
+  font-weight: bold;
+}
+
+.container{
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow:hidden ;
+}
+
+
+.side_panel{
+  padding: 10px;
+  display: flex;
+  gap: 5px;
+  flex-direction: column;
+  width: 15vw;
+  border: 2px solid black;
+}
+
+.choose_file{
+  display: flex;
+  justify-content: center;
+}
+
+.viewer{
+  display: flex;
+  flex-direction: column;
+  width: 85vw;
+  border: 2px solid black;
+  justify-content: center;
+  align-items: center;
+  padding: 10px;
+}
+
+.display{
+  height: 100%;
+  background: gray;
+  width: 100%;
+  overflow: scroll;
+}
+

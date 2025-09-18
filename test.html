@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Simple PDF.js Viewer</title>
+  <style>
+    body { margin: 20px; }
+    #toolbar { margin-bottom: 10px; }
+    #the-canvas { border: 1px solid #000; }
+  </style>
+</head>
+<body>
+
+  <div id="toolbar">
+    <button id="prev">Previous</button>
+    <button id="next">Next</button>
+    &nbsp; Page: <span id="page_num">0</span> / <span id="page_count">0</span>
+  </div>
+
+  <canvas id="the-canvas"></canvas>
+
+  <!-- Include PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+
+  <script>
+    // Tell where the worker file is
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+
+    const url = "cable.pdf";  // PDF file in same folder
+
+    let pdfDoc = null;
+    let pageNum = 1;
+    let scale = 1.0;
+    let canvas = document.getElementById("the-canvas");
+    let ctx = canvas.getContext("2d");
+    let pageRendering = false;
+    let pageNumPending = null;
+
+    function renderPage(num) {
+      pageRendering = true;
+      pdfDoc.getPage(num).then(function(page) {
+        const viewport = page.getViewport({ scale: scale });
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+
+        const renderContext = {
+          canvasContext: ctx,
+          viewport: viewport
+        };
+        const renderTask = page.render(renderContext);
+
+        renderTask.promise.then(function() {
+          pageRendering = false;
+          if (pageNumPending !== null) {
+            // render pending page
+            renderPage(pageNumPending);
+            pageNumPending = null;
+          }
+        });
+      });
+      document.getElementById("page_num").textContent = num;
+    }
+
+    function queueRenderPage(num) {
+      if (pageRendering) {
+        pageNumPending = num;
+      } else {
+        renderPage(num);
+      }
+    }
+
+    document.getElementById("prev").addEventListener("click", function() {
+      if (pageNum <= 1) return;
+      pageNum--;
+      queueRenderPage(pageNum);
+    });
+
+    document.getElementById("next").addEventListener("click", function() {
+      if (pageNum >= pdfDoc.numPages) return;
+      pageNum++;
+      queueRenderPage(pageNum);
+    });
+
+    pdfjsLib.getDocument(url).promise.then(function(pdfDoc_) {
+      pdfDoc = pdfDoc_;
+      document.getElementById("page_count").textContent = pdfDoc.numPages;
+      // initial render
+      renderPage(pageNum);
+    }).catch(function(error) {
+      console.error("Error loading PDF: " + error.message);
+    });
+  </script>
+
+</body>
+</html>

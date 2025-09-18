@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>FAI PDF Editor</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="side_panel">
+        <button>Create Bubble</button>
+        <button>Insert Text</button>
+        <button id="prev">Prev</button>
+        <button id="next">Next</button>
+        <button id="download_pdf">Download PDF</button>
+        <button id="zoom_in">+</button>
+        <input id="zoom_value" value="">
+        <button id="zoom_out">-</button>
+        <button id="zoom_reset">reset</button>
+      </div>
+      <div class="viewer">
+        <div class="choose_file"><input type="file" id="choose_btn"></div>
+        <div style="width: 100%; text-align: center; padding: 5px;">
+            Page: <span id="page_num">0</span> / <span id="page_count">0</span>
+        </div>
+        <div class="display">
+          <canvas id="the-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
