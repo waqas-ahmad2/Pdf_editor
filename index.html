@@ -18,16 +18,22 @@
         <button id="zoom_reset">reset</button>
       </div>
       <div class="viewer">
-        <div class="choose_file"><input type="file" id="choose_btn"></div>
+        <div class="choose_file"><input type="file" id="choose_btn" class="bg-purple-400 hover:bg-purple-600 rounded"></div>
         <div style="width: 100%; text-align: center; padding: 5px;">
-            Page: <span id="page_num">0</span> / <span id="page_count">0</span>
+            Page: <input style="width: 30px; font-weight: bold; color:black;" id="page_num" value="0"  disabled> / <span id="page_count">0</span>
         </div>
         <div class="display">
-          <canvas id="the-canvas"></canvas>
+          
         </div>
       </div>
     </div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
-    <script src="script.js"></script>
   </body>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  
+  <script> 
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+  </script>
+    
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf_viewer.min.js"></script>
+  <script src="script.js"></script>
 </html>

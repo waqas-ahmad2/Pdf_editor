@@ -1,3 +1,6 @@
+/* src/input.css */
+/* @import "tailwindcss"; */
+
 body{
   padding: 0;
   margin: 0;
@@ -11,7 +14,6 @@ body{
   height: 100vh;
   overflow:hidden ;
 }
-
 
 .side_panel{
   padding: 10px;
@@ -30,7 +32,7 @@ body{
 .viewer{
   display: flex;
   flex-direction: column;
-  width: 85vw;
+  width: 100%;
   border: 2px solid black;
   justify-content: center;
   align-items: center;
@@ -41,6 +43,39 @@ body{
   height: 100%;
   background: gray;
   width: 100%;
+  text-align: center;
   overflow: scroll;
 }
+
+.canvas_style{
+  display: block;
+  margin: 10px auto;
+  background: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  border-radius: 4px; 
+}
+.page_wrapper {
+    position: relative;
+    display: block; /* shrink wrap canvas */
+    margin: 10px auto;
+}
+
+.text_layer {
+    position: absolute;
+
+    width: 100%;    /* match canvas exactly */
+    height: 100%;   /* match canvas exactly */
+    pointer-events: none;
+}
+
+.text_layer > span {
+    color: black;
+    position: absolute;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+}
+
+
+
 

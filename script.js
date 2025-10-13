@@ -1,143 +1,104 @@
-// Loaded via <script> tag, create shortcut to access PDF.js exports.
-
-// The workerSrc property shall be specified.
-pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
-
 let url = ""
-let max_zoom = 5
-let min_zoom = 0.25
-let step_zoom = 0.25
 let pdfDoc = null;
-let pageNum = 1;
 let scale = 1.0;
-let canvas = document.getElementById("the-canvas");
-let ctx = canvas.getContext("2d");
-let pageRendering = false;
-let pageNumPending = null;
+let fit_scale = 0
+
+let display = document.querySelector('.display')
+let current_page_num = document.getElementById('page_num')
+let total_page_num = document.getElementById('page_count')
+let choose_btn = document.getElementById("choose_btn")
 
 /**
  * Get page info from document, resize canvas accordingly, and render page.
  * @param num Page number.
  */
-function renderPage(num) {
-pageRendering = true;
-// Using promise to fetch the page
-pdfDoc.getPage(num).then(function(page) {
-    var viewport = page.getViewport({scale: scale});
-    canvas.height = viewport.height;
-    canvas.width = viewport.width;
 
-    // Render PDF page into canvas context
-    var renderContext = {
-    canvasContext: ctx,
-    viewport: viewport
-    };
-    var renderTask = page.render(renderContext);
+function renderPage(num,canvas,viewport) {
+    let ctx = canvas.getContext("2d");
 
-    // Wait for rendering to finish
-    renderTask.promise.then(function() {
-    pageRendering = false;
-    if (pageNumPending !== null) {
-        // New page rendering is pending
-        renderPage(pageNumPending);
-        pageNumPending = null;
-    }
+
+    // Using promise to fetch the page and textcontent
+    pdfDoc.getPage(num).then(function(page) {
+
+        var renderContext = {
+        canvasContext: ctx,
+        viewport: viewport
+        };
+
+        page.render(renderContext);
     });
+}
+
+function drawCanvas(num, canvas, textLayerDiv){
+    pdfDoc.getPage(num).then(function(page) {
+
+        let viewport = page.getViewport({scale: 1});
+        let new_width = display.clientWidth / viewport.width
+        let new_height = display.clientHeight / viewport.height
+        fit_scale = Math.max(fit_scale , Math.min(new_width,new_height))
+
+        viewport = page.getViewport({scale:fit_scale})
+        
+        canvas.height = viewport.height
+        canvas.width = viewport.width
+
+        // Correct text layer sizing
+        textLayerDiv.style.height = canvas.height + "px";
+        textLayerDiv.style.width = canvas.width + "px";
+        textLayerDiv.style.top = "0px";
+        textLayerDiv.style.left = "0px";    
+
+
+        renderPage(num,canvas,viewport)
+        console.log("Canvas:", canvas.width, canvas.height);
+        console.log("Text layer:", textLayerDiv.offsetWidth, textLayerDiv.offsetHeight);
+        console.log("Viewport:", viewport.width, viewport.height);
+
+        getText(num,textLayerDiv,viewport)
+        
+    })
+}
+
+function getText(num, textLayerDiv,viewport){
+    pdfDoc.getPage(num).then(function(page){
+        page.getTextContent().then((textContent) => {
+            pdfjsLib.renderTextLayer({
+                textContent,  // was: textContent
+                container: textLayerDiv,
+                viewport: viewport,
+                textDivs: []
+                // enhanceTextSelection: true  // helps alignment
+            });
+        });
+    })
+}
+
+
+const observer = new IntersectionObserver(entries => {
+    let mostVisible = null;
+
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            if (!mostVisible || entry.intersectionRatio > mostVisible.intersectionRatio) {
+                mostVisible = entry;
+            }
+        }
+    });
+
+    if (mostVisible) {
+        current_page_num.value = mostVisible.target.dataset.page_id;
+    }
+}, {
+    root: display,
+    threshold: 0.5
 });
 
-// Update page counters
-document.getElementById('page_num').textContent = num;
-}
-
-/**
- * If another page rendering in progress, waits until the rendering is
- * finised. Otherwise, executes rendering immediately.
- */
-function queueRenderPage(num) {
-    if (pageRendering) {
-        pageNumPending = num;
-    } else {
-        renderPage(num);
-    }
-}
-
-/**
- * Displays previous page.
- */
-function onPrevPage() {
-if (pageNum <= 1) {
-    return;
-}
-pageNum--;
-queueRenderPage(pageNum);
-}
-document.getElementById('prev').addEventListener('click', onPrevPage);
-
-/**
- * Displays next page.
- */
-function onNextPage() {
-if (pageNum >= pdfDoc.numPages) {
-    return;
-}
-pageNum++;
-queueRenderPage(pageNum);
-}
-document.getElementById('next').addEventListener('click', onNextPage);
-
-/**
- * Asynchronously downloads PDF.
- */
-
-document.getElementById("the-canvas").style.display = 'none';
-// document.getElementById('page_num').innerHTML = "-"
-// document.getElementById('page_count').innerHTML = "-"
-
-let zoom_value = document.getElementById('zoom_value')
-let zoom_out = document.getElementById('zoom_out')
-let zoom_in = document.getElementById('zoom_in')
-let zoom_reset = document.getElementById('zoom_reset')
-zoom_value.value = scale.toFixed(2)
-
-zoom_in.addEventListener("click",()=>{
-    if(scale<max_zoom){
-        scale+=step_zoom
-        zoom_value.value = scale
-        queueRenderPage(pageNum)
-    }
-    updatezoom()
-})
-
-zoom_out.addEventListener("click",()=>{
-    if(scale>min_zoom){
-        scale-=step_zoom
-        zoom_value.value = scale.toFixed(2)
-        queueRenderPage(pageNum)
-    }
-    updatezoom()
-})
 
 
-zoom_reset.addEventListener("click",()=>{
-    scale=1.0
-    zoom_value.value = scale.toFixed(2)
-    queueRenderPage(pageNum)
-    updatezoom()
-
-})
-
-function updatezoom(){
-    zoom_in.disabled = scale>=max_zoom;
-    zoom_out.disabled = scale<=min_zoom;
-}
-
-
-
-let choose_btn = document.getElementById("choose_btn")
-choose_btn.addEventListener("change",(e)=>{
+function file_btn(e){
     let file = e.target.files[0]
     if(!file){
-        alert("no file selected")
+        alert("no file selected")                  
         return;
     }
     if(file.type!=='application/pdf' || !file.name.toLowerCase().endsWith(".pdf")){
@@ -145,22 +106,63 @@ choose_btn.addEventListener("change",(e)=>{
         return;
     }
     else{
+        display.innerHTML = ''
+        
+
         if(url){
             URL.revokeObjectURL(url)
         }
         url = URL.createObjectURL(file);
-        document.getElementById("the-canvas").style.display = "block";
-
         pdfjsLib.getDocument(url).promise.then(function(pdfDoc_) {
         pdfDoc = pdfDoc_;
-        document.getElementById('page_count').textContent = pdfDoc.numPages;
-        pageNum = 1;
+        total_page_num.textContent = pdfDoc.numPages;
+        current_page_num.disabled = false
         
-        // Initial/first page rendering
-        renderPage(pageNum);  
-        }).catch(err =>{
-            alert("Error Loading Pdf" + err.message)
-            document.getElementById("the-canvas").style.display = "none";
+        
+
+        for (let num = 1; num < pdfDoc.numPages + 1; num++) {            
+            // Initial/first page rendering
+            
+            let canvas = document.createElement("canvas");
+            canvas.dataset.page_id = num
+            canvas.dataset.rendered = false
+            canvas.dataset.scale = "1"
+            canvas.classList.add('canvas_style')
+            
+            let textLayerDiv = document.createElement("div");
+            textLayerDiv.className = "text_layer"
+
+
+            let page_wrapper = document.createElement("div")
+            page_wrapper.className ="page_wrapper"
+
+            display.appendChild(page_wrapper)            
+            
+            page_wrapper.appendChild(canvas)            
+            page_wrapper.appendChild(textLayerDiv)
+            
+            drawCanvas(num, canvas,textLayerDiv)
+
+            observer.observe(canvas)
+        }
+
+    }).catch(err =>{
+            alert("Error Loading Pdf " + err.message)
         })
     }
-})
+}
+
+
+function goto_page(e){
+   let page = e.target.value
+   if(e.key === 'Enter' && page){
+
+//    scrollIntoView({behavior:"smooth",block:"start"})
+        let move_to_page = document.querySelector(`[data-page_id="${page}"]`)
+        move_to_page.scrollIntoView();
+    }
+}
+
+current_page_num.addEventListener('keydown',goto_page)
+choose_btn.addEventListener("change",file_btn)
+    
