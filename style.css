@@ -43,39 +43,43 @@ body{
   height: 100%;
   background: gray;
   width: 100%;
-  text-align: center;
   overflow: scroll;
 }
 
-.canvas_style{
-  display: block;
-  margin: 10px auto;
-  background: white;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  border-radius: 4px; 
-}
 .page_wrapper {
     position: relative;
-    display: block; /* shrink wrap canvas */
+    display: block;
     margin: 10px auto;
+    width: fit-content;
+}
+
+.canvas_style {
+    display: block;
+    background: white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
 }
 
 .text_layer {
-    position: absolute;
-
-    width: 100%;    /* match canvas exactly */
-    height: 100%;   /* match canvas exactly */
-    pointer-events: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
 }
+
 
 .text_layer > span {
-    color: black;
-    position: absolute;
-    white-space: pre;
-    cursor: text;
-    transform-origin: 0% 0%;
+  position: absolute;
+  transform-origin: 0 0;
+  pointer-events: auto;
+  color: transparent;
+  line-height: 1 !important;
+  white-space: pre !important;
+  font-weight: normal;
+  letter-spacing: 0 !important;
 }
 
-
-
-
+.text_layer ::selection {
+  background: rgba(0, 123, 255, 0.3);
+}
