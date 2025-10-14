@@ -18,56 +18,67 @@ function renderPage(num,canvas,viewport) {
 
 
     // Using promise to fetch the page and textcontent
-    pdfDoc.getPage(num).then(function(page) {
+    return pdfDoc.getPage(num).then(function(page) {
 
-        var renderContext = {
+        let renderContext = {
         canvasContext: ctx,
         viewport: viewport
         };
 
-        page.render(renderContext);
+        return page.render(renderContext).promise;
     });
 }
 
 function drawCanvas(num, canvas, textLayerDiv){
+    const pixelRatio = window.devicePixelRatio || 1;
     pdfDoc.getPage(num).then(function(page) {
 
         let viewport = page.getViewport({scale: 1});
         let new_width = display.clientWidth / viewport.width
         let new_height = display.clientHeight / viewport.height
-        fit_scale = Math.max(fit_scale , Math.min(new_width,new_height))
+        fit_scale = Math.min(new_width,new_height)
+        
+       
 
         viewport = page.getViewport({scale:fit_scale})
+
+        const displayWidth = viewport.width;
+        const displayHeight = viewport.height;
         
-        canvas.height = viewport.height
-        canvas.width = viewport.width
+        canvas.width = displayWidth * pixelRatio;
+        canvas.height = displayHeight * pixelRatio;
+        canvas.style.width = displayWidth + "px";
+        canvas.style.height = displayHeight + "px";
 
-        // Correct text layer sizing
-        textLayerDiv.style.height = canvas.height + "px";
-        textLayerDiv.style.width = canvas.width + "px";
-        textLayerDiv.style.top = "0px";
-        textLayerDiv.style.left = "0px";    
-
-
-        renderPage(num,canvas,viewport)
-        console.log("Canvas:", canvas.width, canvas.height);
-        console.log("Text layer:", textLayerDiv.offsetWidth, textLayerDiv.offsetHeight);
-        console.log("Viewport:", viewport.width, viewport.height);
-
-        getText(num,textLayerDiv,viewport)
+        // Scale the context
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
         
+        // Correct text layer sizing with canvas to display text
+        textLayerDiv.style.height = displayHeight + "px";
+        textLayerDiv.style.width = displayWidth + "px";
+        textLayerDiv.style.left = "0px";
+        textLayerDiv.style.top = "0px";   
+             
+
+        renderPage(num,canvas,viewport).then(()=>{
+            getText(num,textLayerDiv,viewport)  
+        })
     })
 }
 
 function getText(num, textLayerDiv,viewport){
     pdfDoc.getPage(num).then(function(page){
         page.getTextContent().then((textContent) => {
+
+            textLayerDiv.innerHTML = '';
+
             pdfjsLib.renderTextLayer({
-                textContent,  // was: textContent
+                textContent: textContent,
                 container: textLayerDiv,
                 viewport: viewport,
-                textDivs: []
-                // enhanceTextSelection: true  // helps alignment
+                textDivs: [],
+                enhanceTextSelection: true, // improves selection and alignment
             });
         });
     })
@@ -125,8 +136,7 @@ function file_btn(e){
             
             let canvas = document.createElement("canvas");
             canvas.dataset.page_id = num
-            canvas.dataset.rendered = false
-            canvas.dataset.scale = "1"
+            canvas.dataset.is_rendered = false
             canvas.classList.add('canvas_style')
             
             let textLayerDiv = document.createElement("div");
